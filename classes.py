@@ -291,7 +291,6 @@ class PyLinkNetworkCore(structures.CamelCaseToSnakeCase):
 
                 handler = PyLinkChannelLogger(self, channel, level=level)
                 self.loghandlers.append(handler)
-                self.loghandlers.append(handler)
                 log.addHandler(handler)
 
     def _init_vars(self):
