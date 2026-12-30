@@ -58,12 +58,20 @@ class P10SIDGenerator():
         """
         Returns the next available SID.
         """
-        if self.currentnum > self.maxnum:
-            raise ProtocolError("Ran out of valid SIDs! Check your 'sidrange' setting and try again.")
-        sid = p10b64encode(self.currentnum)
+        # Try every numeric in the range at most once, starting after the last one we used and
+        # wrapping around at the end. Numerics already used by another server are skipped.
+        for _ in range(self.maxnum - self.minnum + 1):
+            if self.currentnum > self.maxnum:
+                self.currentnum = self.minnum
+            sid = p10b64encode(self.currentnum)
+            self.currentnum += 1
 
-        self.currentnum += 1
-        return sid
+            if sid not in self.irc.servers:
+                return sid
+            log.debug('(%s) P10SIDGenerator: skipping numeric %s (%s) as it is already in use',
+                      self.irc.name, self.currentnum - 1, sid)
+
+        raise ProtocolError("Ran out of valid SIDs! Check your 'sidrange' setting and try again.")
 
 GLINE_MAX_EXPIRE = 604800
 
