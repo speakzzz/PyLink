@@ -919,10 +919,17 @@ class P10Protocol(IRCS2SProtocol):
             # ircu proper has even fewer modes.
             cmodes = {'oplevel_apass': 'A', 'oplevel_upass': 'U', 'delayjoin': 'D', 'regonly': 'r',
                       'had_delayjoin': 'd', 'blockcolor': 'c', 'noctcp': 'C', 'registered': 'R',
-                      '*A': 'b', '*B': 'AUk', '*C': 'l', '*D': 'imnpstrDdRcC'}
+                      '*A': 'b', '*B': 'AUk', '*C': 'l', '*D': 'imnpstrDdRcCuMZz'}
+            # +u (no part messages), +M (only logged in users may speak) and +Z/+z (TLS only) are
+            # deliberately not given names, so that relay does not forward them: ircu drops
+            # messages from remote users who don't meet +M or +Z, which would silence relay clients.
+            # Note: umode +z may be followed by a TLS fingerprint. This comes after the +r argument
+            # and is ignored.
             self.umodes.update({'servprotect': 'k', 'sno_debug': 'g', 'cloak': 'x',
                                     'deaf': 'd', 'registered': 'r', 'locop': 'O',
-                                    '*A': '', '*B': '', '*C': 'r', '*D': 'imnpstkgxdO'})
+                                    'ssl': 'z', 'hideidle': 'I', 'regdeaf': 'R',
+                                    'deaf_commonchan': 'c',
+                                    '*A': '', '*B': '', '*C': 'r', '*D': 'imnpstkgxdOzIRc'})
 
         if self.serverdata.get('use_halfop'):
             cmodes['halfop'] = 'h'
