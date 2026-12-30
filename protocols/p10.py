@@ -177,6 +177,13 @@ class P10Protocol(IRCS2SProtocol):
         # OPMODE is like SAMODE on other IRCds, and it follows the same modesetting syntax.
         self.handle_opmode = self.handle_mode
 
+    def _get_ircd(self):
+        """
+        Returns the configured IRCd type. "ircd" is the current option name; "p10_ircd" is the
+        older name and is only used if "ircd" is not set.
+        """
+        return self.serverdata.get('ircd', self.serverdata.get('p10_ircd', 'nefarious')).lower()
+
     def _send_with_prefix(self, source, text, **kwargs):
         self.send("%s %s" % (source, text), **kwargs)
 
@@ -777,7 +784,7 @@ class P10Protocol(IRCS2SProtocol):
         """Updates the ident or host of any connected client."""
         uobj = self.users[target]
 
-        ircd = self.serverdata.get('ircd', self.serverdata.get('p10_ircd', 'nefarious')).lower()
+        ircd = self._get_ircd()
 
         if self.is_internal_client(target):
             # Host changing via SETHOST is only supported on nefarious and snircd.
@@ -859,7 +866,7 @@ class P10Protocol(IRCS2SProtocol):
         self._flags = []
 
         # Enumerate modes, from https://github.com/evilnet/nefarious2/blob/master/doc/modes.txt
-        p10_ircd = self.serverdata.get('p10_ircd', 'nefarious').lower()
+        p10_ircd = self._get_ircd()
         if p10_ircd == 'nefarious':
             cmodes = {'delayjoin': 'D', 'registered': 'R', 'key': 'k', 'banexception': 'e',
                       'redirect': 'L', 'oplevel_apass': 'A', 'oplevel_upass': 'U',
