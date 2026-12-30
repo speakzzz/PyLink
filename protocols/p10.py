@@ -58,12 +58,20 @@ class P10SIDGenerator():
         """
         Returns the next available SID.
         """
-        if self.currentnum > self.maxnum:
-            raise ProtocolError("Ran out of valid SIDs! Check your 'sidrange' setting and try again.")
-        sid = p10b64encode(self.currentnum)
+        # Try every numeric in the range at most once, starting after the last one we used and
+        # wrapping around at the end. Numerics already used by another server are skipped.
+        for _ in range(self.maxnum - self.minnum + 1):
+            if self.currentnum > self.maxnum:
+                self.currentnum = self.minnum
+            sid = p10b64encode(self.currentnum)
+            self.currentnum += 1
 
-        self.currentnum += 1
-        return sid
+            if sid not in self.irc.servers:
+                return sid
+            log.debug('(%s) P10SIDGenerator: skipping numeric %s (%s) as it is already in use',
+                      self.irc.name, self.currentnum - 1, sid)
+
+        raise ProtocolError("Ran out of valid SIDs! Check your 'sidrange' setting and try again.")
 
 GLINE_MAX_EXPIRE = 604800
 
@@ -176,6 +184,13 @@ class P10Protocol(IRCS2SProtocol):
 
         # OPMODE is like SAMODE on other IRCds, and it follows the same modesetting syntax.
         self.handle_opmode = self.handle_mode
+
+    def _get_ircd(self):
+        """
+        Returns the configured IRCd type. "ircd" is the current option name; "p10_ircd" is the
+        older name and is only used if "ircd" is not set.
+        """
+        return self.serverdata.get('ircd', self.serverdata.get('p10_ircd', 'nefarious')).lower()
 
     def _send_with_prefix(self, source, text, **kwargs):
         self.send("%s %s" % (source, text), **kwargs)
@@ -777,7 +792,7 @@ class P10Protocol(IRCS2SProtocol):
         """Updates the ident or host of any connected client."""
         uobj = self.users[target]
 
-        ircd = self.serverdata.get('ircd', self.serverdata.get('p10_ircd', 'nefarious')).lower()
+        ircd = self._get_ircd()
 
         if self.is_internal_client(target):
             # Host changing via SETHOST is only supported on nefarious and snircd.
@@ -858,8 +873,12 @@ class P10Protocol(IRCS2SProtocol):
 
         self._flags = []
 
+        # ircu and snircd are built with NICKLEN set to 15, and kill remote users with longer nicks.
+        if self._get_ircd() in ('ircu', 'snircd') and 'maxnicklen' not in self.serverdata:
+            self.maxnicklen = 15
+
         # Enumerate modes, from https://github.com/evilnet/nefarious2/blob/master/doc/modes.txt
-        p10_ircd = self.serverdata.get('p10_ircd', 'nefarious').lower()
+        p10_ircd = self._get_ircd()
         if p10_ircd == 'nefarious':
             cmodes = {'delayjoin': 'D', 'registered': 'R', 'key': 'k', 'banexception': 'e',
                       'redirect': 'L', 'oplevel_apass': 'A', 'oplevel_upass': 'U',
@@ -899,15 +918,22 @@ class P10Protocol(IRCS2SProtocol):
             self.umodes.update({'servprotect': 'k', 'sno_debug': 'g', 'cloak': 'x',
                                     'hidechans': 'n', 'deaf': 'd', 'hideidle': 'I', 'regdeaf': 'R',
                                     'override': 'X', 'registered': 'r', 'cloak_sethost': 'h', 'locop': 'O',
-                                    '*A': '', '*B': '', '*C': 'h', '*D': 'imnpstrkgxndIRXO'})
+                                    '*A': '', '*B': '', '*C': 'hr', '*D': 'imnpstkgxndIRXO'})
         elif p10_ircd == 'ircu':
             # ircu proper has even fewer modes.
             cmodes = {'oplevel_apass': 'A', 'oplevel_upass': 'U', 'delayjoin': 'D', 'regonly': 'r',
                       'had_delayjoin': 'd', 'blockcolor': 'c', 'noctcp': 'C', 'registered': 'R',
-                      '*A': 'b', '*B': 'AUk', '*C': 'l', '*D': 'imnpstrDdRcC'}
+                      '*A': 'b', '*B': 'AUk', '*C': 'l', '*D': 'imnpstrDdRcCuMZz'}
+            # +u (no part messages), +M (only logged in users may speak) and +Z/+z (TLS only) are
+            # deliberately not given names, so that relay does not forward them: ircu drops
+            # messages from remote users who don't meet +M or +Z, which would silence relay clients.
+            # Note: umode +z may be followed by a TLS fingerprint. This comes after the +r argument
+            # and is ignored.
             self.umodes.update({'servprotect': 'k', 'sno_debug': 'g', 'cloak': 'x',
                                     'deaf': 'd', 'registered': 'r', 'locop': 'O',
-                                    '*A': '', '*B': '', '*C': '', '*D': 'imnpstrkgxdO'})
+                                    'ssl': 'z', 'hideidle': 'I', 'regdeaf': 'R',
+                                    'deaf_commonchan': 'c',
+                                    '*A': '', '*B': '', '*C': 'r', '*D': 'imnpstkgxdOzIRc'})
 
         if self.serverdata.get('use_halfop'):
             cmodes['halfop'] = 'h'
