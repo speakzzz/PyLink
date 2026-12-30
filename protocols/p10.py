@@ -899,7 +899,7 @@ class P10Protocol(IRCS2SProtocol):
             self.umodes.update({'servprotect': 'k', 'sno_debug': 'g', 'cloak': 'x',
                                     'hidechans': 'n', 'deaf': 'd', 'hideidle': 'I', 'regdeaf': 'R',
                                     'override': 'X', 'registered': 'r', 'cloak_sethost': 'h', 'locop': 'O',
-                                    '*A': '', '*B': '', '*C': 'h', '*D': 'imnpstrkgxndIRXO'})
+                                    '*A': '', '*B': '', '*C': 'hr', '*D': 'imnpstkgxndIRXO'})
         elif p10_ircd == 'ircu':
             # ircu proper has even fewer modes.
             cmodes = {'oplevel_apass': 'A', 'oplevel_upass': 'U', 'delayjoin': 'D', 'regonly': 'r',
@@ -907,7 +907,7 @@ class P10Protocol(IRCS2SProtocol):
                       '*A': 'b', '*B': 'AUk', '*C': 'l', '*D': 'imnpstrDdRcC'}
             self.umodes.update({'servprotect': 'k', 'sno_debug': 'g', 'cloak': 'x',
                                     'deaf': 'd', 'registered': 'r', 'locop': 'O',
-                                    '*A': '', '*B': '', '*C': '', '*D': 'imnpstrkgxdO'})
+                                    '*A': '', '*B': '', '*C': 'r', '*D': 'imnpstkgxdO'})
 
         if self.serverdata.get('use_halfop'):
             cmodes['halfop'] = 'h'
