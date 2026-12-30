@@ -391,6 +391,9 @@ servers:
         # With this key set to 'ircu', a set of modes tailored to IRCu is enabled.
         # Host changing is not supported.
 
+        # When this is set to 'ircu' or 'snircd', maxnicklen defaults to 15 instead of 30, as these
+        # IRCds kill remote users with longer nicks.
+
         # With this key set to 'generic', neither of these host changing features are enabled
         # and a baseline RFC1459 mode set is used. This configuration is not officially supported.
 

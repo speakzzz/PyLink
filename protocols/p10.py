@@ -873,6 +873,10 @@ class P10Protocol(IRCS2SProtocol):
 
         self._flags = []
 
+        # ircu and snircd are built with NICKLEN set to 15, and kill remote users with longer nicks.
+        if self._get_ircd() in ('ircu', 'snircd') and 'maxnicklen' not in self.serverdata:
+            self.maxnicklen = 15
+
         # Enumerate modes, from https://github.com/evilnet/nefarious2/blob/master/doc/modes.txt
         p10_ircd = self._get_ircd()
         if p10_ircd == 'nefarious':
